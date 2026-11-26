@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
-    "check": "node --check src/server.js && node --check public/app.js"
+    "check": "node --check src/server.js && node --check src/db.js && node --check src/admin-products.js && node --check scripts/promote-admin.js && node --check public/app.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

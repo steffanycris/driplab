@@ -17,6 +17,24 @@ if (!fs.existsSync(DATA_DIR)) {
 
 let dbInstance = null;
 
+async function transaction(operation) {
+  const db = await open({ filename: DB_FILE, driver: sqlite3.Database });
+  try {
+    await db.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000');
+    await db.exec('BEGIN IMMEDIATE');
+    try {
+      const result = await operation(db);
+      await db.exec('COMMIT');
+      return result;
+    } catch (error) {
+      await db.exec('ROLLBACK');
+      throw error;
+    }
+  } finally {
+    await db.close();
+  }
+}
+
 async function getConnection() {
   if (!dbInstance) {
     dbInstance = await open({
@@ -24,7 +42,7 @@ async function getConnection() {
       driver: sqlite3.Database,
     });
     // Habilita foreign keys no SQLite.
-    await dbInstance.run('PRAGMA foreign_keys = ON');
+    await dbInstance.exec('PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000');
     await dbInstance.run('PRAGMA journal_mode = WAL');
   }
   return dbInstance;
@@ -275,11 +293,11 @@ async function initDatabase() {
     await db.run("INSERT INTO categorias (nome, descricao) VALUES ('Conjuntos', 'Looks completos DripLab')");
 
     // Drop inicial
-    const tomorrow = new Date(Date.now() + 86400000).toISOString();
+    const startsAt = new Date().toISOString();
     const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString();
     await db.run(
       'INSERT INTO drops (name, starts_at, ends_at, item_limit, access_level, active) VALUES (?, ?, ?, ?, ?, ?)',
-      ['Pink Rebellion', tomorrow, nextWeek, 50, 1, 1]
+      ['Pink Rebellion', startsAt, nextWeek, 50, 1, 1]
     );
 
     // Badges / Conquistas
@@ -304,11 +322,24 @@ async function initDatabase() {
     console.log('✓ Banco de dados populado com dados iniciais.');
   }
 
-  await updateCatalog(db);
+  await db.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)');
+  if (!await db.get("SELECT name FROM migrations WHERE name = '001-storefront.sql'")) {
+    await updateCatalog(db);
+  }
+  await transaction(async (migrationDb) => {
+    const directory = path.join(__dirname, '..', 'database', 'migrations');
+    const migrations = fs.readdirSync(directory).filter((name) => name.endsWith('.sql')).sort();
+    for (const name of migrations) {
+      if (await migrationDb.get('SELECT name FROM migrations WHERE name = ?', [name])) continue;
+      await migrationDb.exec(fs.readFileSync(path.join(directory, name), 'utf8'));
+      await migrationDb.run('INSERT INTO migrations (name) VALUES (?)', [name]);
+    }
+  });
 }
 
 module.exports = {
   getConnection,
   query,
   initDatabase,
+  transaction,
 };

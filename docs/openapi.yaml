@@ -1,34 +1,930 @@
 openapi: 3.0.3
 info:
   title: DripLab API
-  version: 1.0.0
+  version: 1.1.0
   description: API REST para catálogo, drops, comunidade e pedidos da DripLab.
 servers:
-  - url: http://localhost:3000/api
+- url: http://localhost:3000/api
 paths:
+  /health:
+    get:
+      summary: Verifica o servidor e o SQLite
+      responses:
+        '200':
+          description: Dados da solicitação
+  /categories:
+    get:
+      summary: Lista categorias
+      responses:
+        '200':
+          description: Dados da solicitação
   /products:
     get:
-      summary: Lista produtos por categoria ou busca
-      responses: {'200': {description: Lista de produtos}}
+      summary: Lista produtos com estoque, vínculo ao drop e preço efetivo
+      parameters:
+      - name: category
+        in: query
+        schema:
+          type: string
+      - name: search
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Dados da solicitação
   /products/{id}:
     get:
-      summary: Retorna um produto
-      parameters: [{name: id, in: path, required: true, schema: {type: integer}}]
-      responses: {'200': {description: Produto encontrado}}
+      summary: Exibe um produto ativo
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Dados da solicitação
+        '404':
+          description: Registro não encontrado
   /auth/register:
     post:
-      summary: Cria uma conta
-      responses: {'201': {description: Conta criada}}
+      summary: Cria uma conta de cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+              required:
+              - name
+              - email
+              - password
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '409':
+          description: Conflito com o estado atual
   /auth/login:
     post:
-      summary: Autentica e devolve JWT
-      responses: {'200': {description: Sessão criada}}
-  /orders:
-    get: {summary: Lista pedidos do usuário autenticado, responses: {'200': {description: Pedidos}}}
-    post: {summary: Cria pedido, responses: {'201': {description: Pedido criado}}}
-  /drops:
-    get: {summary: Lista drops, responses: {'200': {description: Drops}}}
-    post: {summary: Cria drop autenticado, responses: {'201': {description: Drop criado}}}
+      summary: Autentica e devolve o JWT e os dados de conta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+  /profile:
+    get:
+      summary: Exibe dados atuais, total de pedidos, pontos, nível e voto da conta
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+    put:
+      summary: Atualiza cadastro e pode trocar a senha mediante confirmação
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 100
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 6
+                currentPassword:
+                  type: string
+                  format: password
+              required:
+              - name
+              - email
+              - currentPassword
+      responses:
+        '200':
+          description: Dados da solicitação
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '409':
+          description: Conflito com o estado atual
+  /badges:
+    get:
+      summary: Lista conquistas e progresso da conta
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
   /votes:
-    get: {summary: Lista votos, responses: {'200': {description: Votos}}}
-    post: {summary: Vota em coleção autenticado, responses: {'201': {description: Voto registrado}}}
+    get:
+      summary: Lista as três coleções e os totais de votos
+      responses:
+        '200':
+          description: Dados da solicitação
+    post:
+      summary: Registra um único voto por conta e credita 100 pontos
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                collection:
+                  type: string
+                  enum:
+                  - Pink Rebellion
+                  - Toxic Era
+                  - Chaos Club
+              required:
+              - collection
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '409':
+          description: Conflito com o estado atual
+  /orders:
+    get:
+      summary: Lista os pedidos da conta com produtos, tamanhos, preços e status
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+    post:
+      summary: Registra pedido demonstrativo com estoque e regras de acesso ao drop
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    properties:
+                      productId:
+                        type: integer
+                        minimum: 0
+                      quantity:
+                        type: integer
+                        minimum: 1
+                      size:
+                        type: string
+                    required:
+                    - productId
+                    - quantity
+                    - size
+                paymentMethod:
+                  type: string
+                  enum:
+                  - credit
+                  - debit
+                  - pix
+                address:
+                  type: string
+                requestId:
+                  type: string
+                  description: Identificador estável para reenvio da mesma compra
+              required:
+              - items
+              - paymentMethod
+              - address
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '409':
+          description: Conflito com o estado atual
+  /products/{id}/comments:
+    get:
+      summary: Lista publicações do produto
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Dados da solicitação
+    post:
+      summary: Publica comentário
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 1000
+              required:
+              - body
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+        '409':
+          description: Conflito com o estado atual
+  /products/{id}/comments/{entryId}:
+    put:
+      summary: Edita comentário da própria conta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  maxLength: 1000
+              required:
+              - body
+      responses:
+        '204':
+          description: Alteração concluída
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+    delete:
+      summary: Exclui comentário da própria conta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Alteração concluída
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+  /products/{id}/reviews:
+    get:
+      summary: Lista publicações do produto e a média
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Dados da solicitação
+    post:
+      summary: Publica avaliação
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  minLength: 3
+                  maxLength: 1000
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+              required:
+              - body
+              - rating
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+        '409':
+          description: Conflito com o estado atual
+  /products/{id}/reviews/{entryId}:
+    put:
+      summary: Edita avaliação da própria conta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  minLength: 3
+                  maxLength: 1000
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+              required:
+              - body
+              - rating
+      responses:
+        '204':
+          description: Alteração concluída
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+    delete:
+      summary: Exclui avaliação da própria conta
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Alteração concluída
+        '401':
+          description: Sessão ausente ou inválida
+        '404':
+          description: Registro não encontrado
+  /drops:
+    get:
+      summary: Lista drops ativos
+      responses:
+        '200':
+          description: Dados da solicitação
+    post:
+      summary: Cadastra drop
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                starts_at:
+                  type: string
+                  format: date-time
+                ends_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                item_limit:
+                  type: integer
+                  minimum: 1
+                required_points:
+                  type: integer
+                  minimum: 0
+                access_level:
+                  type: integer
+                  minimum: 1
+                active:
+                  type: boolean
+              required:
+              - name
+              - starts_at
+              - item_limit
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+  /drops/{id}:
+    put:
+      summary: Atualiza drop
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                starts_at:
+                  type: string
+                  format: date-time
+                ends_at:
+                  type: string
+                  format: date-time
+                  nullable: true
+                item_limit:
+                  type: integer
+                  minimum: 1
+                required_points:
+                  type: integer
+                  minimum: 0
+                access_level:
+                  type: integer
+                  minimum: 1
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Dados da solicitação
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+        '409':
+          description: Conflito com o estado atual
+    delete:
+      summary: Arquiva drop
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Alteração concluída
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+  /admin/drops:
+    get:
+      summary: Lista drops ativos e arquivados
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+  /admin/products:
+    get:
+      summary: Lista produtos ativos e arquivados com o estoque
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+    post:
+      summary: Cadastra produto
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                categoryId:
+                  type: integer
+                  minimum: 0
+                price:
+                  type: number
+                  minimum: 0.01
+                salePrice:
+                  type: number
+                  minimum: 0.01
+                  nullable: true
+                image:
+                  type: string
+                  example: /assets/catalogo/pink-rebellion.webp
+                dropId:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                sizes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      size:
+                        type: string
+                      stock:
+                        type: integer
+                        minimum: 0
+                    required:
+                    - size
+                    - stock
+                active:
+                  type: boolean
+                limitedEdition:
+                  type: boolean
+              required:
+              - name
+              - categoryId
+              - price
+              - image
+              - sizes
+      responses:
+        '201':
+          description: Registro criado
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+  /admin/products/{id}:
+    put:
+      summary: Atualiza produto com controle de estoque concorrente
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+                categoryId:
+                  type: integer
+                  minimum: 0
+                price:
+                  type: number
+                  minimum: 0.01
+                salePrice:
+                  type: number
+                  minimum: 0.01
+                  nullable: true
+                image:
+                  type: string
+                  example: /assets/catalogo/pink-rebellion.webp
+                dropId:
+                  type: integer
+                  minimum: 0
+                  nullable: true
+                sizes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      size:
+                        type: string
+                      stock:
+                        type: integer
+                        minimum: 0
+                    required:
+                    - size
+                    - stock
+                active:
+                  type: boolean
+                limitedEdition:
+                  type: boolean
+                expectedSizes:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      size:
+                        type: string
+                      stock:
+                        type: integer
+                        minimum: 0
+                    required:
+                    - size
+                    - stock
+                  description: Estoque da última leitura, antes da edição
+              required:
+              - name
+              - categoryId
+              - price
+              - image
+              - sizes
+              - expectedSizes
+      responses:
+        '200':
+          description: Dados da solicitação
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+        '409':
+          description: Conflito com o estado atual
+    delete:
+      summary: Arquiva produto e preserva pedidos existentes
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Alteração concluída
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+  /admin/orders:
+    get:
+      summary: Lista pedidos e seus itens para a equipe
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+  /admin/orders/{id}:
+    put:
+      summary: Atualiza o status do pedido
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - Em processamento
+                  - Enviado
+                  - Entregue
+              required:
+              - status
+      responses:
+        '204':
+          description: Alteração concluída
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+  /admin/publications:
+    get:
+      summary: Lista comentários e avaliações para moderação
+      description: Requer uma conta com papel admin.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Dados da solicitação
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+  /admin/publications/{type}/{id}:
+    delete:
+      summary: Remove um comentário ou uma avaliação
+      description: Requer uma conta com papel admin.
+      parameters:
+      - name: type
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - reviews
+          - comments
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Alteração concluída
+        '400':
+          description: Dados inválidos
+        '401':
+          description: Sessão ausente ou inválida
+        '403':
+          description: Acesso ou condição de negócio insuficiente
+        '404':
+          description: Registro não encontrado
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

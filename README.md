@@ -10,7 +10,7 @@ O projeto está preparado para o [Render](https://render.com/) no plano Free por
 
 ### Deploy no Render
 
-1. Crie um Web Service no Render conectado ao repositório `steffanycristina/driplab`.
+1. Crie um Web Service no Render conectado ao repositório `steffanycris/driplab`.
 2. Selecione **Node** e mantenha `Build Command` como `npm ci` e `Start Command` como `npm start`.
 3. Configure `JWT_SECRET` com uma chave longa e aleatória. O `render.yaml` gera uma automaticamente quando o Blueprint é usado.
 4. Faça o deploy e valide `https://SEU-SERVICO.onrender.com/api/health`.
@@ -30,7 +30,7 @@ git push origin main
 
 O GitHub Actions executará a validação automaticamente. Se passar, o Render detectará o novo commit da `main`, executará `npm ci`, reiniciará o Node.js e publicará a versão atualizada. Não é necessário enviar arquivos manualmente ao Render nem colocar tokens no código.
 
-O plano Free pode suspender o serviço após inatividade e o disco local do Render é efêmero. Portanto, o SQLite é adequado para demonstração e avaliação do projeto, mas os dados podem ser recriados após um novo deploy ou reinicialização. Para produção, substitua `SQLITE_DB_PATH` por um banco persistente (PostgreSQL ou MariaDB).
+O plano Free pode suspender o serviço após inatividade e o disco local do Render é efêmero. Portanto, o SQLite é adequado para demonstração e avaliação do projeto, mas os dados podem ser recriados após um novo deploy ou reinicialização. Para manter a base atual em um ambiente de produção, aponte `SQLITE_DB_PATH` para um arquivo em volume persistente.
 
 ### Organização e versionamento
 
@@ -66,8 +66,8 @@ git push -u origin feat/nome-da-tarefa
 
 ```bash
 # 1. Clone o repositório
-git clone <url-do-repositorio>
-cd ol
+git clone https://github.com/steffanycris/driplab.git
+cd driplab
 
 # 2. Instale as dependências
 npm install
@@ -91,6 +91,26 @@ npm run dev
 ```
 
 ---
+
+## Painel administrativo
+
+O cadastro público cria contas de cliente. Para habilitar uma conta da equipe no banco local, cadastre-a normalmente e execute:
+
+```bash
+node scripts/promote-admin.js admin@exemplo.com
+```
+
+Use o mesmo `SQLITE_DB_PATH` do servidor. Entre com a conta e acesse **Conta → Painel administrativo**. O painel permite cadastrar e arquivar produtos, ajustar estoque por tamanho e preços promocionais, vincular produtos a drops, alterar datas e níveis dos drops, atualizar o status de pedidos e moderar comentários e avaliações. Para imagens novas, inclua o arquivo em `public/assets/` e informe o caminho no formulário.
+
+Em uma instalação nova sem acesso ao terminal, defina `DRIPLAB_ADMIN_EMAIL` e `DRIPLAB_ADMIN_PASSWORD` como variáveis de ambiente antes de iniciar a aplicação. A senha inicial deve ter pelo menos 12 caracteres. A inicialização cria a conta se ainda não houver administradores e se o e-mail estiver disponível. Para uma conta já cadastrada, use o comando de promoção. Guarde a senha no gerenciador de segredos do ambiente.
+
+## Regras da loja
+
+- Cada conta pode votar uma vez entre Pink Rebellion, Toxic Era e Chaos Club. O voto vale 100 pontos.
+- A primeira publicação de cada conta em cada produto vale 50 pontos. Editar, excluir ou publicar novamente no mesmo produto mantém o saldo.
+- A cada 500 pontos, a conta avança um nível. O Pink Rebellion exige 100 pontos e nível 1. O checkout também verifica período, estoque por tamanho e limite do drop.
+- O checkout é demonstrativo. Ele registra pedidos e reserva as peças no estoque local. A forma de pagamento é informativa.
+- As migrações de `database/migrations/` rodam automaticamente. Se houver múltiplos votos anteriores na mesma conta, preserva o primeiro entre as três opções válidas. Os saldos já registrados são preservados.
 
 ## 📂 Estrutura do Projeto
 
@@ -207,7 +227,7 @@ O arquivo `docs/openapi.yaml` pode ser visualizado em ferramentas como [Swagger 
 
 ### Back-end
 - ✅ API RESTful com Express.js
-- ✅ CRUD completo para todas as entidades
+- ✅ CRUD de produtos, drops, comentários e avaliações, com edição de cadastro e acompanhamento de pedidos
 - ✅ Autenticação JWT
 - ✅ Hash de senhas (bcrypt)
 - ✅ Validações de entrada
@@ -245,7 +265,7 @@ O arquivo `docs/openapi.yaml` pode ser visualizado em ferramentas como [Swagger 
 | Variável          | Padrão                  | Descrição                          |
 |-------------------|-------------------------|------------------------------------|
 | `PORT`            | `3000`                  | Porta do servidor                  |
-| `JWT_SECRET`      | `driplab-dev-secret`    | Chave secreta para assinar tokens  |
+| `JWT_SECRET`      | `Chave aleatória a cada execução`    | Chave secreta para assinar tokens  |
 | `SQLITE_DB_PATH`  | `data/driplab.sqlite`   | Caminho do arquivo SQLite          |
 
 ---
