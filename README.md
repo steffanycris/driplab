@@ -102,7 +102,7 @@ node scripts/promote-admin.js admin@exemplo.com
 
 Use o mesmo `SQLITE_DB_PATH` do servidor. Entre com a conta e acesse **Conta → Painel administrativo**. O painel permite cadastrar e arquivar produtos, ajustar estoque por tamanho e preços promocionais, vincular produtos a drops, alterar datas e níveis dos drops, atualizar o status de pedidos e moderar comentários e avaliações. Para imagens novas, inclua o arquivo em `public/assets/` e informe o caminho no formulário.
 
-Em uma instalação nova sem acesso ao terminal, defina `DRIPLAB_ADMIN_EMAIL` e `DRIPLAB_ADMIN_PASSWORD` como variáveis de ambiente antes de iniciar a aplicação. A senha inicial deve ter pelo menos 12 caracteres. A inicialização cria a conta se ainda não houver administradores e se o e-mail estiver disponível. Para uma conta já cadastrada, use o comando de promoção. Guarde a senha no gerenciador de segredos do ambiente.
+Em uma instalação nova, defina `DRIPLAB_ADMIN_PASSWORD` no arquivo local `.env` ou nas variáveis de ambiente do serviço. O e-mail padrão do primeiro administrador é `tete@email.com` e pode ser alterado com `DRIPLAB_ADMIN_EMAIL`. A senha deve ter pelo menos 6 caracteres e até 72 bytes. Em um ambiente publicado, use uma senha forte e exclusiva. A inicialização cria a conta se ainda não houver administradores e se o e-mail estiver disponível. Para uma conta já cadastrada, use o comando de promoção.
 
 ## Regras da loja
 

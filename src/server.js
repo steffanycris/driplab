@@ -515,10 +515,9 @@ app.get('*', (_req, res) =>
 
 // Cria a conta inicial somente quando o banco ainda não possui administradores.
 async function bootstrapAdmin() {
-  const { DRIPLAB_ADMIN_EMAIL: email, DRIPLAB_ADMIN_PASSWORD: password } = process.env;
-  if (!email && !password) return;
-  const [name, address] = accountData({ name: 'Equipe DripLab', email });
-  if (!password || password.length < 12) throw new Error('DRIPLAB_ADMIN_PASSWORD requer pelo menos 12 caracteres.');
+  const { DRIPLAB_ADMIN_EMAIL: email = 'tete@email.com', DRIPLAB_ADMIN_PASSWORD: password } = process.env;
+  if (!password) return;
+  const [name, address] = accountData({ name: 'Tete', email });
   validatePassword(password);
   await transaction(async (db) => {
     if (await db.get("SELECT id FROM users WHERE role = 'admin' LIMIT 1")) return;
