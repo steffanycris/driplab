@@ -339,8 +339,7 @@ app.get('/api/products/:id/reviews', async (req, res) => {
       'SELECT COUNT(*) AS count, COALESCE(AVG(rating), 0) AS average FROM product_reviews WHERE product_id = ?',
       [req.params.id]
     );
-    const demoReviews = await query('SELECT id, rating, body FROM demo_reviews WHERE product_id = ? ORDER BY id', [req.params.id]);
-    res.json({ reviews, demoReviews, count: summary[0].count, average: Number(summary[0].average) });
+    res.json({ reviews, count: summary[0].count, average: Number(summary[0].average) });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

@@ -109,7 +109,7 @@ Em uma instalação nova, defina `DRIPLAB_ADMIN_PASSWORD` no arquivo local `.env
 - Cada conta pode votar uma vez entre Pink Rebellion, Toxic Era e Chaos Club. O voto vale 100 pontos.
 - A primeira avaliação de cada conta em cada produto vale 50 pontos. Editar, excluir ou avaliar novamente o mesmo produto mantém o saldo.
 - A cada 500 pontos, a conta avança um nível. O Pink Rebellion começa com uma janela de 48 horas e exige 100 pontos e nível 1. O checkout também verifica período, estoque por tamanho e limite do drop.
-- As avaliações de demonstração ficam identificadas e fora da média dos clientes. O placar contabiliza os votos registrados pelos clientes.
+- As avaliações e os votos exibidos são registrados pelos clientes.
 - O checkout é demonstrativo. Ele registra pedidos e reserva as peças no estoque local. A forma de pagamento é informativa.
 - As migrações de `database/migrations/` rodam automaticamente. Se houver múltiplos votos anteriores na mesma conta, preserva o primeiro entre as três opções válidas. Os saldos já registrados são preservados.
 

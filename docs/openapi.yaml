@@ -266,7 +266,7 @@ paths:
           description: Conflito com o estado atual
   /products/{id}/reviews:
     get:
-      summary: Lista avaliações de clientes, a média real e exemplos de demonstração
+      summary: Lista avaliações de clientes e a média do produto
       parameters:
       - name: id
         in: path

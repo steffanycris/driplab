@@ -304,7 +304,6 @@ function productPage(product) {
       <div class="reviews-heading"><h2>Avaliações</h2><span id="reviewSummary">Carregando…</span></div>
       <div id="reviewList" class="review-list"></div>
       <div id="reviewEditor"></div>
-      <div id="demoReviewList"></div>
     </section></section>`;
 }
 
@@ -480,10 +479,6 @@ async function loadReviews(productId) {
     const list = section.querySelector('#reviewList');
     const editor = section.querySelector('#reviewEditor');
     const author = (entry) => state.user?.id === entry.userId;
-    const demo = section.querySelector('#demoReviewList');
-    demo.innerHTML = result.demoReviews.length ? `<section class="demo-reviews">
-      <h3>Avaliações de demonstração</h3><div class="review-list">${result.demoReviews.map(({ rating, body }) =>
-        `<article class="review">${stars(rating)}<p>${escapeHTML(body)}</p></article>`).join('')}</div></section>` : '';
     list.innerHTML = entries.length ? entries.map((entry) => `<article class="review">
       <div class="review-meta"><strong>${escapeHTML(entry.userName)}</strong>
       <span>${stars(entry.rating)} ${dateLabel(entry.createdAt)}</span></div>

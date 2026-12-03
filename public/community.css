@@ -42,7 +42,6 @@ button:disabled { cursor: default; opacity: .6; }
   text-decoration: none;
 }
 .vote label small { text-align: right; white-space: normal; }
-.demo-reviews { margin-top: 2rem; }
 .account-badges { margin-top: 2rem; }
 .badge-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
 .badge-heading h2 { margin: 0; }
