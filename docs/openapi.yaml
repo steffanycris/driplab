@@ -167,7 +167,7 @@ paths:
           description: Sessão ausente ou inválida
   /votes:
     get:
-      summary: Lista as três coleções com totais de votos reais e de demonstração
+      summary: Lista as três coleções com os totais de votos dos clientes
       responses:
         '200':
           description: Dados da solicitação
