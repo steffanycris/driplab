@@ -326,36 +326,6 @@ app.post('/api/orders', authMiddleware, route(async (req, res) => {
 }));
 
 // ==================== Comentários ====================
-app.get('/api/products/:id/comments', async (req, res) => {
-  try {
-    const comments = await query(
-      'SELECT c.*, u.name AS user_name FROM comments c JOIN users u ON c.user_id = u.id WHERE c.product_id = ?',
-      [req.params.id]
-    );
-    res.json(comments);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-app.post('/api/products/:id/comments', authMiddleware, async (req, res) => {
-  try {
-    const body = String(req.body.body || '').trim();
-    if (!body || body.length > 1000) return res.status(400).json({ error: 'Digite um comentário de até 1000 caracteres.' });
-    if (!(await query('SELECT id FROM products WHERE id = ? AND active = 1', [req.params.id])).length) {
-      return res.status(404).json({ error: 'Produto não encontrado.' });
-    }
-    const result = await query(
-      'INSERT INTO comments (user_id, product_id, body) VALUES (?, ?, ?)',
-      [req.user.id, req.params.id, body]
-    );
-    const created = await query('SELECT * FROM comments WHERE id = ?', [result[0].id]);
-    res.status(201).json(created[0]);
-  } catch (e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
 app.get('/api/products/:id/reviews', async (req, res) => {
   try {
     const reviews = await query(`
@@ -369,7 +339,8 @@ app.get('/api/products/:id/reviews', async (req, res) => {
       'SELECT COUNT(*) AS count, COALESCE(AVG(rating), 0) AS average FROM product_reviews WHERE product_id = ?',
       [req.params.id]
     );
-    res.json({ reviews, count: summary[0].count, average: Number(summary[0].average) });
+    const demoReviews = await query('SELECT id, rating, body FROM demo_reviews WHERE product_id = ? ORDER BY id', [req.params.id]);
+    res.json({ reviews, demoReviews, count: summary[0].count, average: Number(summary[0].average) });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
@@ -394,48 +365,44 @@ app.post('/api/products/:id/reviews', authMiddleware, route(async (req, res) => 
   res.status(201).json({ id: result.id, rating, body });
 }));
 
-for (const [path, table] of [['reviews', 'product_reviews'], ['comments', 'comments']]) {
-  app.put(`/api/products/:id/${path}/:entryId`, authMiddleware, route(async (req, res) => {
-    const isReview = path === 'reviews';
-    const fields = isReview ? 'rating = ?, body = ?' : 'body = ?';
-    const values = isReview ? reviewData(req.body) : [String(req.body.body || '').trim()];
-    if (!isReview && (!values[0] || values[0].length > 1000)) fail(400, 'Digite um comentário de até 1000 caracteres.');
-    const [result] = await query(`UPDATE ${table} SET ${fields} WHERE id = ? AND product_id = ? AND user_id = ?`,
-      [...values, req.params.entryId, req.params.id, req.user.id]);
-    if (!result.changes) fail(404, 'Publicação não encontrada na sua conta.');
-    res.status(204).end();
-  }));
-
-  app.delete(`/api/products/:id/${path}/:entryId`, authMiddleware, route(async (req, res) => {
-    const [result] = await query(`DELETE FROM ${table} WHERE id = ? AND product_id = ? AND user_id = ?`,
-      [req.params.entryId, req.params.id, req.user.id]);
-    if (!result.changes) fail(404, 'Publicação não encontrada na sua conta.');
-    res.status(204).end();
-  }));
-}
-
-app.get('/api/admin/publications', authMiddleware, adminOnly, route(async (_req, res) => {
-  res.json(await query(`SELECT 'reviews' AS type, r.id, r.product_id, r.body, r.rating, r.created_at AS created_at, p.name AS product, u.name AS author
-    FROM product_reviews r JOIN products p ON p.id = r.product_id JOIN users u ON u.id = r.user_id
-    UNION ALL
-    SELECT 'comments', c.id, c.product_id, c.body, NULL, c.created_at, p.name, u.name
-    FROM comments c JOIN products p ON p.id = c.product_id JOIN users u ON u.id = c.user_id
-    ORDER BY 6 DESC`));
+app.put('/api/products/:id/reviews/:entryId', authMiddleware, route(async (req, res) => {
+  const [rating, body] = reviewData(req.body);
+  const [result] = await query('UPDATE product_reviews SET rating = ?, body = ? WHERE id = ? AND product_id = ? AND user_id = ?',
+    [rating, body, req.params.entryId, req.params.id, req.user.id]);
+  if (!result.changes) fail(404, 'Avaliação não encontrada na sua conta.');
+  res.status(204).end();
 }));
 
-app.delete('/api/admin/publications/:type/:id', authMiddleware, adminOnly, route(async (req, res) => {
-  const table = { reviews: 'product_reviews', comments: 'comments' };
-  if (!Object.hasOwn(table, req.params.type)) fail(400, 'Tipo de publicação inválido.');
-  const [result] = await query(`DELETE FROM ${table[req.params.type]} WHERE id = ?`, [req.params.id]);
-  if (!result.changes) fail(404, 'Publicação não encontrada.');
+app.delete('/api/products/:id/reviews/:entryId', authMiddleware, route(async (req, res) => {
+  const [result] = await query('DELETE FROM product_reviews WHERE id = ? AND product_id = ? AND user_id = ?',
+    [req.params.entryId, req.params.id, req.user.id]);
+  if (!result.changes) fail(404, 'Avaliação não encontrada na sua conta.');
+  res.status(204).end();
+}));
+
+app.get('/api/admin/publications', authMiddleware, adminOnly, route(async (_req, res) => {
+  res.json(await query(`SELECT 'reviews' AS type, r.id, r.product_id, r.body, r.rating,
+    r.created_at AS created_at, p.name AS product, u.name AS author
+    FROM product_reviews r JOIN products p ON p.id = r.product_id JOIN users u ON u.id = r.user_id
+    ORDER BY r.created_at DESC`));
+}));
+
+app.delete('/api/admin/publications/reviews/:id', authMiddleware, adminOnly, route(async (req, res) => {
+  const [result] = await query('DELETE FROM product_reviews WHERE id = ?', [req.params.id]);
+  if (!result.changes) fail(404, 'Avaliação não encontrada.');
   res.status(204).end();
 }));
 
 // ==================== Votações ====================
 app.get('/api/votes', route(async (_req, res) => {
-  const rows = await query('SELECT collection_name, COUNT(*) AS total FROM votes GROUP BY collection_name');
+  const [votes, demoVotes] = await Promise.all([
+    query('SELECT collection_name, COUNT(*) AS total FROM votes GROUP BY collection_name'),
+    query('SELECT collection_name, total FROM demo_vote_totals'),
+  ]);
   res.json(collections.map((name) => ({
-    collection_name: name, total: rows.find((row) => row.collection_name === name)?.total ?? 0
+    collection_name: name,
+    total: votes.find((row) => row.collection_name === name)?.total ?? 0,
+    demoTotal: demoVotes.find((row) => row.collection_name === name)?.total ?? 0,
   })));
 }));
 

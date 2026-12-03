@@ -200,8 +200,8 @@ function home() {
       <section class="vote"><div><small>COMUNIDADE DRIPLAB</small><h2>Qual coleção deve ser o próximo drop?</h2>
         <p>${state.user?.votedFor ? `Seu voto foi em ${escapeHTML(state.user.votedFor)}.` : 'Escolha uma coleção e ganhe 100 pontos. Cada conta pode votar uma vez.'}</p></div>
         <form id="voteForm"><fieldset ${state.user?.votedFor ? 'disabled' : ''}><legend>Coleções</legend>
-          ${state.votes.map(({ collection_name: name, total }) => `<label><input type="radio" name="collection" required value="${escapeHTML(name)}" ${state.user?.votedFor === name ? 'checked' : ''}>
-            <span>${escapeHTML(name)}</span><small>${total} ${total === 1 ? 'voto' : 'votos'}</small></label>`).join('')}
+          ${state.votes.map(({ collection_name: name, total, demoTotal }) => `<label><input type="radio" name="collection" required value="${escapeHTML(name)}" ${state.user?.votedFor === name ? 'checked' : ''}>
+            <span>${escapeHTML(name)}</span><small>${total + demoTotal} votos · ${demoTotal} de exemplo</small></label>`).join('')}
           <button class="primary" type="submit">VOTAR</button>
         </fieldset></form>
       </section>
@@ -273,6 +273,9 @@ function about() {
     <div class="about-copy">
       <p>A <span class="pink">DripLab</span> é uma marca de streetwear digital-first criada para conectar moda, cultura urbana e inovação digital em uma experiência única. Mais do que oferecer produtos, buscamos construir uma comunidade em torno de estilo, identidade, exclusividade e pertencimento.</p>
       <p>Nosso conceito parte da criação de drops limitados e coleções exclusivas, desenvolvidos para transformar cada lançamento em um momento de descoberta e interação. Acreditamos que a moda vai além daquilo que vestimos: ela representa personalidade, referências culturais e a maneira como cada pessoa se expressa no mundo.</p>
+      <a class="primary about-game" href="https://mob-s2.itch.io/dripn-gamming">
+        <i class="fa-solid fa-gamepad" aria-hidden="true"></i> JOGAR DRIP'N GAMMING
+      </a>
     </div>
     <div class="team">
       ${team.map(([image, name, role]) => `
@@ -301,7 +304,7 @@ function productPage(product) {
       <div class="reviews-heading"><h2>Avaliações</h2><span id="reviewSummary">Carregando…</span></div>
       <div id="reviewList" class="review-list"></div>
       <div id="reviewEditor"></div>
-      <h3>Comentários</h3><div id="commentList" class="review-list"></div><div id="commentEditor"></div>
+      <div id="demoReviewList"></div>
     </section></section>`;
 }
 
@@ -316,9 +319,25 @@ function profile() {
   const orders = state.orders;
   const orderMarkup = !state.ordersLoaded ? '<p>Carregando pedidos…</p>' : orders.length ? orders.map((order) => `<article class="order"><div class="order-head"><strong>Pedido #${order.id}</strong><span class="order-status">${escapeHTML(order.status)}</span></div><div class="order-items">${(order.items || []).map((rawItem) => { const item = orderItemProduct(rawItem); return `<div class="order-item"><img src="${escapeHTML(item.image)}" alt="${escapeHTML(item.name)}" onerror="this.onerror=null;this.src='${heroImage}'"><div><h4>${escapeHTML(item.name)}</h4><p>Tamanho: ${escapeHTML(item.size)} · Quantidade: ${item.quantity}</p><strong>${money(item.unitPrice * item.quantity)}</strong></div></div>`; }).join('')}</div><div class="order-footer"><span>${dateLabel(order.created_at)}</span><strong>Total: ${money(order.total)}</strong></div></article>`).join('') : '<div class="empty account-empty"><i class="fa-solid fa-box-open"></i><p>Você ainda não fez nenhum pedido.</p><button class="secondary" data-page="home">EXPLORAR PRODUTOS</button></div>';
   return `<section class="profile"><aside class="identity"><img class="avatar" src="/assets/mascot.png" alt="Perfil de ${escapeHTML(user.name)}"><h2>${escapeHTML(user.name)}</h2><p>${escapeHTML(user.email)}</p><div class="stats"><span>${user.points || 0}<br><small>Pontos</small></span><span>${user.level || 1}<br><small>Nível</small></span><span><i class="fa-solid fa-star"></i><br><small>Drip</small></span></div>${user.role === 'admin' ? '<button class="secondary" data-page="admin">Painel administrativo</button>' : ''}
-  <button class="secondary" data-page="edit-profile">Editar cadastro</button><button class="secondary" id="logoutButton">Sair da Conta</button></aside><div><div class="catalog-meta"><h1>Meus pedidos</h1><span>${orders.length} pedido(s)</span></div><div class="account-orders">${orderMarkup}</div>${state.badges.length ? `<section class="account-badges"><h2>Conquistas</h2>
-  <ul>${state.badges.map(({ name, description, earned }) => `<li><strong>${escapeHTML(name)}</strong>
-    <span>${earned ? 'Conquistada' : escapeHTML(description)}</span></li>`).join('')}</ul></section>` : ''}</div></section>`;
+  <button class="secondary" data-page="edit-profile">Editar cadastro</button><button class="secondary" id="logoutButton">Sair da Conta</button></aside><div><div class="catalog-meta"><h1>Meus pedidos</h1><span>${orders.length} pedido(s)</span></div><div class="account-orders">${orderMarkup}</div>${badgeGallery()}</div></section>`;
+}
+
+function badgeGallery() {
+  if (!state.badges.length) return '';
+  const icons = {
+    'Primeiro Login': 'user', 'Primeira Compra': 'bag-shopping', Votante: 'check-to-slot',
+    Comentarista: 'star', Colecionador: 'layer-group', 'Nível 5': 'bolt',
+    'Drop Hunter': 'bullseye', 'DripLab OG': 'crown',
+  };
+  const earnedCount = state.badges.filter((badge) => badge.earned).length;
+  return `<section class="account-badges"><div class="badge-heading">
+    <h2>Conquistas</h2><span>${earnedCount} de ${state.badges.length} desbloqueadas</span></div>
+    <ul>${state.badges.map(({ name, description, earned }) => `<li class="achievement ${earned ? 'achievement-earned' : ''}">
+      <div class="achievement-icon"><i class="fa-solid fa-${icons[name] || 'trophy'}" aria-hidden="true"></i></div>
+      <strong>${escapeHTML(name === 'Comentarista' ? 'Avaliador' : name)}</strong>
+      <span>${escapeHTML(description)}</span><small><i class="fa-solid fa-${earned ? 'check' : 'lock'}" aria-hidden="true"></i>
+        ${earned ? 'Conquistada' : 'Bloqueada'}</small>
+    </li>`).join('')}</ul></section>`;
 }
 
 function editProfile() {
@@ -436,14 +455,13 @@ function stars(value) {
   </span>`;
 }
 
-function publicationForm(type, entry) {
-  const review = type === 'reviews';
-  return `<form class="review-form" data-publication="${type}" data-entry-id="${entry?.id || ''}">
-    <h3>${entry ? 'Editar publicação' : review ? 'Deixe sua avaliação' : 'Deixe um comentário'}</h3>
-    ${review ? `<fieldset class="rating-input"><legend>Nota</legend>${[1, 2, 3, 4, 5].map((value) =>
+function reviewForm(entry) {
+  return `<form class="review-form">
+    <h3>${entry ? 'Editar avaliação' : 'Deixe sua avaliação'}</h3>
+    <fieldset class="rating-input"><legend>Nota</legend>${[1, 2, 3, 4, 5].map((value) =>
       `<label><input type="radio" name="rating" value="${value}" aria-label="${value} ${value === 1 ? 'estrela' : 'estrelas'}"
-        ${entry?.rating === value ? 'checked' : ''} required><span aria-hidden="true">★</span></label>`).join('')}</fieldset>` : ''}
-    <label class="field">Comentário<textarea name="body" minlength="${review ? 3 : 1}" maxlength="1000" required>${escapeHTML(entry?.body)}</textarea></label>
+        ${entry?.rating === value ? 'checked' : ''} required><span aria-hidden="true">★</span></label>`).join('')}</fieldset>
+    <label class="field">Sua avaliação<textarea name="body" minlength="3" maxlength="1000" required>${escapeHTML(entry?.body)}</textarea></label>
     <button class="primary" type="submit">${entry ? 'SALVAR' : 'PUBLICAR'}</button>
     ${entry ? '<button class="secondary" type="button" data-cancel-edit>Cancelar</button>' : ''}
   </form>`;
@@ -452,55 +470,53 @@ function publicationForm(type, entry) {
 async function loadReviews(productId) {
   const section = app.querySelector('[data-review-product]');
   try {
-    const [result, comments] = await Promise.all([
-      api(`/products/${productId}/reviews`), api(`/products/${productId}/comments`),
-    ]);
+    const path = `/products/${productId}/reviews`;
+    const result = await api(path);
     if (!section?.isConnected) return;
     const count = result.count === 1 ? '1 avaliação' : `${result.count} avaliações`;
     app.querySelector('#productRating').innerHTML = `${stars(result.average)} <span>(${count})</span>`;
     section.querySelector('#reviewSummary').innerHTML = `${stars(result.average)} · ${count}`;
-    for (const [type, entries, listId, editorId] of [
-      ['reviews', result.reviews, '#reviewList', '#reviewEditor'],
-      ['comments', comments, '#commentList', '#commentEditor'],
-    ]) {
-      const review = type === 'reviews';
-      const list = section.querySelector(listId);
-      const editor = section.querySelector(editorId);
-      const author = (entry) => state.user?.id === (entry.userId ?? entry.user_id);
-      list.innerHTML = entries.length ? entries.map((entry) => `<article class="review">
-        <div class="review-meta"><strong>${escapeHTML(entry.userName ?? entry.user_name)}</strong>
-        <span>${review ? stars(entry.rating) : ''} ${dateLabel(entry.createdAt ?? entry.created_at)}</span></div>
-        <p>${escapeHTML(entry.body)}</p>${author(entry) ? `<div class="review-actions">
-          <button class="link" type="button" data-edit-entry="${entry.id}">Editar</button>
-          <button class="link" type="button" data-delete-entry="${entry.id}">Excluir</button>
-        </div>` : ''}</article>`).join('') : '<p class="empty">Nenhuma publicação ainda.</p>';
-      const openEditor = (entry) => {
-        editor.innerHTML = state.user && (entry || !review || !entries.some(author)) ? publicationForm(type, entry) :
-          !state.user && review ? '<button class="link" data-review-login>Entre para avaliar ou comentar</button>' : '';
-        const form = editor.querySelector('form');
-        form?.querySelector('[data-cancel-edit]')?.addEventListener('click', () => openEditor());
-        form?.addEventListener('submit', withForm(async (_form, data) => {
-          await api(`/products/${productId}/${type}${entry ? '/' + entry.id : ''}`,
-            { method: entry ? 'PUT' : 'POST', body: data });
-          if (section.isConnected) await loadReviews(productId);
-        }));
-        if (entry) form?.querySelector('textarea').focus();
-      };
-      openEditor();
-      list.querySelectorAll('[data-edit-entry]').forEach((button) => button.addEventListener('click', () =>
-        openEditor(entries.find((entry) => entry.id === Number(button.dataset.editEntry)))));
-      list.querySelectorAll('[data-delete-entry]').forEach((button) => button.addEventListener('click', async () => {
-        if (!window.confirm('Excluir esta publicação?')) return;
-        button.disabled = true;
-        try {
-          await api(`/products/${productId}/${type}/${button.dataset.deleteEntry}`, { method: 'DELETE' });
-          if (section.isConnected) await loadReviews(productId);
-        } catch (error) {
-          showFeedback(error.message, { error: true });
-          button.disabled = false;
-        }
+    const entries = result.reviews;
+    const list = section.querySelector('#reviewList');
+    const editor = section.querySelector('#reviewEditor');
+    const author = (entry) => state.user?.id === entry.userId;
+    const demo = section.querySelector('#demoReviewList');
+    demo.innerHTML = result.demoReviews.length ? `<section class="demo-reviews">
+      <h3>Avaliações de demonstração</h3><div class="review-list">${result.demoReviews.map(({ rating, body }) =>
+        `<article class="review">${stars(rating)}<p>${escapeHTML(body)}</p></article>`).join('')}</div></section>` : '';
+    list.innerHTML = entries.length ? entries.map((entry) => `<article class="review">
+      <div class="review-meta"><strong>${escapeHTML(entry.userName)}</strong>
+      <span>${stars(entry.rating)} ${dateLabel(entry.createdAt)}</span></div>
+      <p>${escapeHTML(entry.body)}</p>${author(entry) ? `<div class="review-actions">
+        <button class="link" type="button" data-edit-entry="${entry.id}">Editar</button>
+        <button class="link" type="button" data-delete-entry="${entry.id}">Excluir</button>
+      </div>` : ''}</article>`).join('') : '<p class="empty">Ainda não há avaliações de clientes.</p>';
+    const openEditor = (entry) => {
+      editor.innerHTML = state.user && (entry || !entries.some(author)) ? reviewForm(entry) :
+        !state.user ? '<button class="link" data-review-login>Entre para avaliar</button>' : '';
+      const form = editor.querySelector('form');
+      form?.querySelector('[data-cancel-edit]')?.addEventListener('click', () => openEditor());
+      form?.addEventListener('submit', withForm(async (_form, data) => {
+        await api(`${path}${entry ? '/' + entry.id : ''}`,
+          { method: entry ? 'PUT' : 'POST', body: data });
+        if (section.isConnected) await loadReviews(productId);
       }));
-    }
+      if (entry) form?.querySelector('textarea').focus();
+    };
+    openEditor();
+    list.querySelectorAll('[data-edit-entry]').forEach((button) => button.addEventListener('click', () =>
+      openEditor(entries.find((entry) => entry.id === Number(button.dataset.editEntry)))));
+    list.querySelectorAll('[data-delete-entry]').forEach((button) => button.addEventListener('click', async () => {
+      if (!window.confirm('Excluir esta avaliação?')) return;
+      button.disabled = true;
+      try {
+        await api(`${path}/${button.dataset.deleteEntry}`, { method: 'DELETE' });
+        if (section.isConnected) await loadReviews(productId);
+      } catch (error) {
+        showFeedback(error.message, { error: true });
+        button.disabled = false;
+      }
+    }));
   } catch (error) {
     if (section?.isConnected) section.querySelector('#reviewSummary').textContent = error.message;
   }
@@ -828,7 +844,7 @@ async function loadModeration() {
     if (!panel?.isConnected) return;
     panel.innerHTML = entries.length ? entries.map((entry) => `<article class="review">
       <div class="review-meta"><strong>${escapeHTML(entry.product)} · ${escapeHTML(entry.author)}</strong>
-      <span>${entry.rating ? stars(entry.rating) : 'Comentário'} · ${dateLabel(entry.created_at)}</span></div>
+      <span>${stars(entry.rating)} · ${dateLabel(entry.created_at)}</span></div>
       <p>${escapeHTML(entry.body)}</p><button class="link" data-moderate="${entry.type}/${entry.id}">Remover publicação</button>
     </article>`).join('') : '<p>Nenhuma publicação para moderar.</p>';
     panel.querySelectorAll('[data-moderate]').forEach((button) => button.addEventListener('click', async () => {

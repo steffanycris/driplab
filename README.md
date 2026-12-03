@@ -100,15 +100,16 @@ O cadastro público cria contas de cliente. Para habilitar uma conta da equipe n
 node scripts/promote-admin.js admin@exemplo.com
 ```
 
-Use o mesmo `SQLITE_DB_PATH` do servidor. Entre com a conta e acesse **Conta → Painel administrativo**. O painel permite cadastrar e arquivar produtos, ajustar estoque por tamanho e preços promocionais, vincular produtos a drops, alterar datas e níveis dos drops, atualizar o status de pedidos e moderar comentários e avaliações. Para imagens novas, inclua o arquivo em `public/assets/` e informe o caminho no formulário.
+Use o mesmo `SQLITE_DB_PATH` do servidor. Entre com a conta e acesse **Conta → Painel administrativo**. O painel permite cadastrar e arquivar produtos, ajustar estoque por tamanho e preços promocionais, vincular produtos a drops, alterar datas e níveis dos drops, atualizar o status de pedidos e moderar avaliações. Para imagens novas, inclua o arquivo em `public/assets/` e informe o caminho no formulário.
 
 Em uma instalação nova, defina `DRIPLAB_ADMIN_PASSWORD` no arquivo local `.env` ou nas variáveis de ambiente do serviço. O e-mail padrão do primeiro administrador é `tete@email.com` e pode ser alterado com `DRIPLAB_ADMIN_EMAIL`. A senha deve ter pelo menos 6 caracteres e até 72 bytes. Em um ambiente publicado, use uma senha forte e exclusiva. A inicialização cria a conta se ainda não houver administradores e se o e-mail estiver disponível. Para uma conta já cadastrada, use o comando de promoção.
 
 ## Regras da loja
 
 - Cada conta pode votar uma vez entre Pink Rebellion, Toxic Era e Chaos Club. O voto vale 100 pontos.
-- A primeira publicação de cada conta em cada produto vale 50 pontos. Editar, excluir ou publicar novamente no mesmo produto mantém o saldo.
-- A cada 500 pontos, a conta avança um nível. O Pink Rebellion exige 100 pontos e nível 1. O checkout também verifica período, estoque por tamanho e limite do drop.
+- A primeira avaliação de cada conta em cada produto vale 50 pontos. Editar, excluir ou avaliar novamente o mesmo produto mantém o saldo.
+- A cada 500 pontos, a conta avança um nível. O Pink Rebellion começa com uma janela de 48 horas e exige 100 pontos e nível 1. O checkout também verifica período, estoque por tamanho e limite do drop.
+- As avaliações de demonstração ficam identificadas e fora da média dos clientes. Os votos de exemplo são identificados no placar e ficam fora do total de votos reais e da pontuação das contas.
 - O checkout é demonstrativo. Ele registra pedidos e reserva as peças no estoque local. A forma de pagamento é informativa.
 - As migrações de `database/migrations/` rodam automaticamente. Se houver múltiplos votos anteriores na mesma conta, preserva o primeiro entre as três opções válidas. Os saldos já registrados são preservados.
 
@@ -184,8 +185,8 @@ O diagrama entidade-relacionamento (conceitual e lógico) está nas imagens do b
 | GET    | `/api/health`                 | ✗    | Status do servidor                 |
 | GET    | `/api/products`               | ✗    | Listar produtos (filtro por `?category=` ou `?search=`) |
 | GET    | `/api/products/:id`           | ✗    | Detalhe de um produto              |
-| GET    | `/api/products/:id/comments`  | ✗    | Listar comentários de um produto   |
-| POST   | `/api/products/:id/comments`  | ✓    | Criar comentário                   |
+| GET    | `/api/products/:id/reviews`  | ✗    | Listar avaliações de um produto   |
+| POST   | `/api/products/:id/reviews`  | ✓    | Criar avaliação                   |
 | GET    | `/api/categories`             | ✗    | Listar categorias                  |
 | GET    | `/api/drops`                  | ✗    | Listar drops                       |
 | POST   | `/api/drops`                  | ✓    | Criar drop                         |
@@ -227,7 +228,7 @@ O arquivo `docs/openapi.yaml` pode ser visualizado em ferramentas como [Swagger 
 
 ### Back-end
 - ✅ API RESTful com Express.js
-- ✅ CRUD de produtos, drops, comentários e avaliações, com edição de cadastro e acompanhamento de pedidos
+- ✅ CRUD de produtos, drops e avaliações, com edição de cadastro e acompanhamento de pedidos
 - ✅ Autenticação JWT
 - ✅ Hash de senhas (bcrypt)
 - ✅ Validações de entrada
@@ -235,7 +236,7 @@ O arquivo `docs/openapi.yaml` pode ser visualizado em ferramentas como [Swagger 
 ### Regras de negócio
 - ✅ **Drops limitados** com contagem regressiva e limite de peças
 - ✅ **Votação de coleções** com ganho de pontos
-- ✅ **Gamificação**: pontos por votar (+100) e comentar (+50)
+- ✅ **Gamificação**: pontos por votar (+100) e avaliar (+50)
 - ✅ **Badges/Conquistas**: 8 badges disponíveis
 - ✅ **Níveis de acesso** por drop
 

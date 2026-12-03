@@ -294,10 +294,10 @@ async function initDatabase() {
 
     // Drop inicial
     const startsAt = new Date().toISOString();
-    const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString();
+    const endsAt = new Date(Date.parse(startsAt) + 48 * 60 * 60 * 1000).toISOString();
     await db.run(
       'INSERT INTO drops (name, starts_at, ends_at, item_limit, access_level, active) VALUES (?, ?, ?, ?, ?, ?)',
-      ['Pink Rebellion', startsAt, nextWeek, 50, 1, 1]
+      ['Pink Rebellion', startsAt, endsAt, 50, 1, 1]
     );
 
     // Badges / Conquistas

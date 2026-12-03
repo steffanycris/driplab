@@ -167,7 +167,7 @@ paths:
           description: Sessão ausente ou inválida
   /votes:
     get:
-      summary: Lista as três coleções e os totais de votos
+      summary: Lista as três coleções com totais de votos reais e de demonstração
       responses:
         '200':
           description: Dados da solicitação
@@ -264,119 +264,9 @@ paths:
           description: Acesso ou condição de negócio insuficiente
         '409':
           description: Conflito com o estado atual
-  /products/{id}/comments:
-    get:
-      summary: Lista publicações do produto
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      responses:
-        '200':
-          description: Dados da solicitação
-    post:
-      summary: Publica comentário
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      security:
-      - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                body:
-                  type: string
-                  maxLength: 1000
-              required:
-              - body
-      responses:
-        '201':
-          description: Registro criado
-        '400':
-          description: Dados inválidos
-        '401':
-          description: Sessão ausente ou inválida
-        '404':
-          description: Registro não encontrado
-        '409':
-          description: Conflito com o estado atual
-  /products/{id}/comments/{entryId}:
-    put:
-      summary: Edita comentário da própria conta
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      - name: entryId
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      security:
-      - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                body:
-                  type: string
-                  maxLength: 1000
-              required:
-              - body
-      responses:
-        '204':
-          description: Alteração concluída
-        '400':
-          description: Dados inválidos
-        '401':
-          description: Sessão ausente ou inválida
-        '404':
-          description: Registro não encontrado
-    delete:
-      summary: Exclui comentário da própria conta
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      - name: entryId
-        in: path
-        required: true
-        schema:
-          type: integer
-          minimum: 1
-      security:
-      - bearerAuth: []
-      responses:
-        '204':
-          description: Alteração concluída
-        '401':
-          description: Sessão ausente ou inválida
-        '404':
-          description: Registro não encontrado
   /products/{id}/reviews:
     get:
-      summary: Lista publicações do produto e a média
+      summary: Lista avaliações de clientes, a média real e exemplos de demonstração
       parameters:
       - name: id
         in: path
@@ -879,7 +769,7 @@ paths:
           description: Registro não encontrado
   /admin/publications:
     get:
-      summary: Lista comentários e avaliações para moderação
+      summary: Lista avaliações de clientes para moderação
       description: Requer uma conta com papel admin.
       security:
       - bearerAuth: []
@@ -890,19 +780,11 @@ paths:
           description: Sessão ausente ou inválida
         '403':
           description: Acesso ou condição de negócio insuficiente
-  /admin/publications/{type}/{id}:
+  /admin/publications/reviews/{id}:
     delete:
-      summary: Remove um comentário ou uma avaliação
+      summary: Remove uma avaliação
       description: Requer uma conta com papel admin.
       parameters:
-      - name: type
-        in: path
-        required: true
-        schema:
-          type: string
-          enum:
-          - reviews
-          - comments
       - name: id
         in: path
         required: true
