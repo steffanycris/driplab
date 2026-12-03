@@ -277,7 +277,7 @@ function about() {
       <p>A <span class="pink">DripLab</span> é uma marca de streetwear digital-first criada para conectar moda, cultura urbana e inovação digital em uma experiência única. Mais do que oferecer produtos, buscamos construir uma comunidade em torno de estilo, identidade, exclusividade e pertencimento.</p>
       <p>Nosso conceito parte da criação de drops limitados e coleções exclusivas, desenvolvidos para transformar cada lançamento em um momento de descoberta e interação. Acreditamos que a moda vai além daquilo que vestimos: ela representa personalidade, referências culturais e a maneira como cada pessoa se expressa no mundo.</p>
       <a class="primary about-game" href="https://mob-s2.itch.io/dripn-gamming">
-        <i class="fa-solid fa-gamepad" aria-hidden="true"></i> JOGAR DRIP'N GAMMING
+        <i class="fa-solid fa-gamepad" aria-hidden="true"></i> JOGAR DRIPPIN' GAMING
       </a>
     </div>
     <div class="team">
