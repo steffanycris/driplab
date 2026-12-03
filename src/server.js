@@ -394,10 +394,14 @@ app.delete('/api/admin/publications/reviews/:id', authMiddleware, adminOnly, rou
 
 // ==================== Votações ====================
 app.get('/api/votes', route(async (_req, res) => {
-  const votes = await query('SELECT collection_name, COUNT(*) AS total FROM votes GROUP BY collection_name');
+  const [votes, initialVotes] = await Promise.all([
+    query('SELECT collection_name, COUNT(*) AS total FROM votes GROUP BY collection_name'),
+    query('SELECT collection_name, total FROM demo_vote_totals'),
+  ]);
   res.json(collections.map((name) => ({
     collection_name: name,
     total: votes.find((row) => row.collection_name === name)?.total ?? 0,
+    initialTotal: initialVotes.find((row) => row.collection_name === name)?.total ?? 0,
   })));
 }));
 

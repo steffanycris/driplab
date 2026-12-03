@@ -198,10 +198,13 @@ function home() {
         <div role="timer" class="drop-timer"></div><button class="secondary" data-drop="${drop.id}">EXPLORAR DROP</button>
       </section>` : ''}
       <section class="vote"><div><small>COMUNIDADE DRIPLAB</small><h2>Qual coleção deve ser o próximo drop?</h2>
-        <p>${state.user?.votedFor ? `Seu voto foi em ${escapeHTML(state.user.votedFor)}.` : 'Escolha uma coleção e ganhe 100 pontos. Cada conta pode votar uma vez.'}</p></div>
+        <p>${state.user?.votedFor ? `Seu voto foi em ${escapeHTML(state.user.votedFor)}.` : 'Escolha uma coleção e ganhe 100 pontos. Cada conta pode votar uma vez.'}</p><p>O placar inclui uma contagem inicial.</p></div>
         <form id="voteForm"><fieldset ${state.user?.votedFor ? 'disabled' : ''}><legend>Coleções</legend>
-          ${state.votes.map(({ collection_name: name, total }) => `<label><input type="radio" name="collection" required value="${escapeHTML(name)}" ${state.user?.votedFor === name ? 'checked' : ''}>
-            <span>${escapeHTML(name)}</span><small>${total} ${total === 1 ? 'voto' : 'votos'}</small></label>`).join('')}
+          ${state.votes.map(({ collection_name: name, total, initialTotal }) => {
+            const score = total + (initialTotal ?? 0);
+            return `<label><input type="radio" name="collection" required value="${escapeHTML(name)}" ${state.user?.votedFor === name ? 'checked' : ''}>
+            <span>${escapeHTML(name)}</span><small>${score} ${score === 1 ? 'voto' : 'votos'}</small></label>`;
+          }).join('')}
           <button class="primary" type="submit">VOTAR</button>
         </fieldset></form>
       </section>
